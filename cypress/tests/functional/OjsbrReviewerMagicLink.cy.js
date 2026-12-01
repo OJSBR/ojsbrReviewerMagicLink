@@ -35,6 +35,7 @@ describe('Reviewer link for 30 days plugin', function() {
 
 	// Requests carry the browser's User-Agent, so that the session is not dropped.
 	const request = (options) => cy.window({log: false}).then((win) => cy.request(Object.assign(
+		{timeout: 90000},
 		typeof options === 'string' ? {url: options} : options,
 		{headers: Object.assign({'User-Agent': win.navigator.userAgent}, (typeof options === 'string' ? {} : options.headers) || {})}
 	)));
@@ -171,6 +172,12 @@ describe('Reviewer link for 30 days plugin', function() {
 	const findLanguage = () => cy.request({url: pageUrl('invitation/accept'), followRedirect: false, failOnStatusCode: false}).then((response) => {
 		const found = /\/index\.php\/[^/]+\/([a-z]{2}(?:_[A-Za-z]+)?)\//.exec(response.headers.location || '');
 		language = found ? found[1] : 'en';
+	});
+
+	// The first requests to a new server of the CI build its caches and may run its scheduled
+	// tasks, which keeps it busy for more than a minute: wait for that once, before the tests.
+	before(function() {
+		cy.request({url: pageUrl(''), timeout: 180000, failOnStatusCode: false});
 	});
 
 	it('Enables the plugin and offers a settings form for the journal', function() {
